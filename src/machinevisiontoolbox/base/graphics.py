@@ -146,13 +146,13 @@ def draw_box(
     :param centre: box centre (u,v)
     :type centre: array_like(2), optional
 
-    :param lbrt: left-bottom-right-top [xmin, ymin, xmax, ymax]
+    :param lbrt: left-bottom-right-top [umin, vmax, umax, vmin]
     :type lbrt: array_like(4), optional
-    :param lrbt: left-right-bottom-top [xmin, ymin, xmax, ymax]
+    :param lrbt: left-right-bottom-top [umin, umax, vmax, vmin]
     :type lrbt: array_like(4), optional
-    :param ltrb: bounding box [xmin, ymin, xmax, ymax]
+    :param ltrb: left-top-right-bottom [umin, vmin, umax, vmax]
     :type ltrb: array_like(4), optional
-    :param lbwh: left-bottom-width-height [xmin, ymin, width, height]
+    :param lbwh: left-bottom-width-height [umin, vmax, width, height]
     :type lbwh: array_like(4), optional
 
     :param color: color of line
@@ -164,28 +164,29 @@ def draw_box(
     :param ax: axes to draw into
     :type: Matplotlib axes
 
-    :return: bottom-left and top-right corners of the box
+    :return: top-left and bottom-right corners of the box
     :rtype: (2-tuple, 2-tuple)
 
     Draws a box into the specified image using OpenCV.  The input ``image``
     is modified.
 
+    Image coordinates are used: ``u`` increases to the right and ``v`` increases
+    downwards, so ``left <= right`` and ``top <= bottom`` (the top edge has the
+    smaller ``v``-coordinate, higher in the image).
+
     The box can be specified in many ways, any combination of inputs is allowed
     so long as the box is fully specified:
 
-    - bounding box [xmin, xmax; ymin, ymax]
-    - left-top-right-bottom [xmin, ymin, xmax, ymax]
-    - left side
-    - right side
-    - top side
-    - bottom side
+    - left-top-right-bottom ``ltrb=[umin, vmin, umax, vmax]``
+    - left-bottom-right-top ``lbrt=[umin, vmax, umax, vmin]``
+    - left-right-bottom-top ``lrbt=[umin, umax, vmax, vmin]``
+    - left-bottom-width-height ``lbwh=[umin, vmax, width, height]``
+    - left, right, top, bottom sides (``l``, ``r``, ``t``, ``b``)
     - centre and width+height
-    - left-bottom and right-top corners
-    - left-bottom corner and width+height
-    - right-top corner and width+height
-    - left-top corner and width+height
+    - left-top and right-bottom corners, or left-bottom and right-top corners
+    - any corner (``lt``, ``lb``, ``rt``, ``rb``) and width+height
 
-    where left-bottom is (xmin, ymin), left-top is (xmax, ymax)
+    where left-top is ``(umin, vmin)`` and right-bottom is ``(umax, vmax)``.
 
     .. rubric:: Examples
 
@@ -194,8 +195,8 @@ def draw_box(
         from machinevisiontoolbox import draw_box, idisp
         import numpy as np
         img = np.zeros((1000, 1000), dtype='uint8')
-        draw_box(img, lbrt=[100, 300, 700, 500], thickness=2, color=200) # outline box
-        draw_box(img, lbwh=[300, 400, 500, 400], thickness=-1, color=250) # filled box
+        draw_box(img, ltrb=[100, 300, 700, 500], thickness=2, color=200) # outline box
+        draw_box(img, lbwh=[300, 800, 500, 400], thickness=-1, color=250) # filled box
         idisp(img)
 
 
@@ -204,12 +205,12 @@ def draw_box(
         from machinevisiontoolbox import draw_box, idisp
         import numpy as np
         img = np.zeros((1000, 1000), dtype='uint8')
-        draw_box(img, lbrt=[100, 300, 700, 500], thickness=2, color=200)
-        draw_box(img, lbwh=[300, 400, 500, 400], thickness=-1, color=250)
+        draw_box(img, ltrb=[100, 300, 700, 500], thickness=2, color=200)
+        draw_box(img, lbwh=[300, 800, 500, 400], thickness=-1, color=250)
         idisp(img)
 
-    .. warning:: For images y increases downwards so top of the box, has a larger
-        v-coordinate, and is lower in the image.
+    .. note:: For images ``v`` increases downwards, so the top of the box has a
+        smaller ``v``-coordinate (higher in the image) than the bottom.
 
     .. note:: If ``image`` has multiple planes then ``color`` should have the same number
         of elements as the image has planes. If it is a scalar that value is used
@@ -269,23 +270,23 @@ def draw_box(
             # we have width & height, one corner is enough
 
             if centre is not None:
-                l, b = (centre[0] - w // 2, centre[1] - h // 2)
-                r, t = (centre[0] + w // 2, centre[1] + h // 2)
+                l, t = (centre[0] - w // 2, centre[1] - h // 2)
+                r, b = (centre[0] + w // 2, centre[1] + h // 2)
 
             else:
                 if r is None and l is not None:
                     r = l + w
-                if t is None and b is not None:
-                    t = b + h
+                if b is None and t is not None:
+                    b = t + h
                 if l is None and r is not None:
                     l = r - w
-                if b is None and t is not None:
-                    b = t - h
+                if t is None and b is not None:
+                    t = b - h
 
         if l is not None and r is not None and l > r:
             raise ValueError("left must be less than right")
-        if b is not None and t is not None and b > t:
-            raise ValueError("bottom must be less than top")
+        if t is not None and b is not None and t > b:
+            raise ValueError("top must be less than bottom")
 
     except TypeError:
         raise ValueError("insufficient parameters to compute a box")
@@ -299,16 +300,18 @@ def draw_box(
 
     # Ensure l, r, b, t are integers
     assert l is not None and r is not None and b is not None and t is not None
+    lt_pt = (int(l), int(t))
+    rb_pt = (int(r), int(b))
     cv2.rectangle(
         image,
-        lb := (int(l), int(b)),
-        rt := (int(r), int(t)),
+        lt_pt,
+        rb_pt,
         color,
         thickness,
         linetype,
     )
 
-    return lb, rt
+    return lt_pt, rb_pt
 
 
 def plot_labelbox(
@@ -494,9 +497,9 @@ def draw_labelbox(
 
         from machinevisiontoolbox import draw_labelbox, idisp
         import numpy as np
-        img = np.zeros((500, 500))
-        draw_labelbox(img, "labelled box", lbwh=[100, 200, 400, 500], textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
-        draw_labelbox(img, "another labelled box", position="bottomright", lbwh=[300, 450, 500, 400], textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
+        img = np.zeros((1000, 1000), dtype='uint8')
+        draw_labelbox(img, "labelled box", lt=(100, 200), wh=(400, 500), textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
+        draw_labelbox(img, "another labelled box", position="bottomright", lt=(300, 450), wh=(400, 400), textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
         idisp(img)
 
 
@@ -505,8 +508,8 @@ def draw_labelbox(
         from machinevisiontoolbox import draw_labelbox, idisp
         import numpy as np
         img = np.zeros((1000, 1000), dtype='uint8')
-        draw_labelbox(img, "labelled box", lbwh=[100, 200, 400, 500], textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
-        draw_labelbox(img, "another labelled box", position="bottomright", lbwh=[300, 450, 400, 400], textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
+        draw_labelbox(img, "labelled box", lt=(100, 200), wh=(400, 500), textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
+        draw_labelbox(img, "another labelled box", position="bottomright", lt=(300, 450), wh=(400, 400), textcolor=0, labelcolor=100, color=200, thickness=2, fontsize=1)
         idisp(img)
 
     .. note:: If ``image`` has multiple planes then ``color``, ``labelcolor`` and
@@ -531,7 +534,7 @@ def draw_labelbox(
     w, h = cv2.getTextSize(text, _fontdict[font], fontsize, fontthickness)[0]
 
     # draw the box
-    lb, rt = draw_box(image, **boxargs)
+    lt, rb = draw_box(image, **boxargs)
 
     # a bit of margin, 1/2 the text height
     h2 = round(h / 2)
@@ -543,16 +546,16 @@ def draw_labelbox(
 
     # draw the text over the background
     if position == "topleft":
-        pos = (lb[0], lb[1])
+        pos = (lt[0], lt[1])
     elif position == "topright":
-        pos = (rt[0] - w - h4, lb[1])
+        pos = (rb[0] - w - h4, lt[1])
     elif position == "bottomleft":
-        pos = (lb[0], rt[1] + h + h2)
+        pos = (lt[0], rb[1] + h + h2)
     elif position == "bottomright":
-        pos = (rt[0] - w - h4, rt[1] + h + h2)
+        pos = (rb[0] - w - h4, rb[1] + h + h2)
 
     # draw the label background
-    draw_box(image, lt=pos, wh=(w + h2, h + h2), color=labelcolor, thickness=-1)
+    draw_box(image, lb=pos, wh=(w + h2, h + h2), color=labelcolor, thickness=-1)
 
     # draw the label text
     draw_text(

@@ -4164,8 +4164,8 @@ class Image(
 
                 from machinevisiontoolbox import Image
                 img = Image.Read("monalisa.png")
-                img.draw_box(lb=(245,170), rt=(290, 210), color="yellow", thickness=5)
-                img.draw_box(lb=(315, 175), rt=(370,205), color="blue", thickness=-1)
+                img.draw_box(lt=(245, 170), rb=(290, 210), color="yellow", thickness=5)
+                img.draw_box(lt=(315, 175), rb=(370, 205), color="blue", thickness=-1)
                 img.disp()
 
 
@@ -4173,8 +4173,8 @@ class Image(
 
             from machinevisiontoolbox import Image
             img = Image.Read("monalisa.png")
-            img.draw_box(lt=(245,210), rb=(290, 170), color="yellow", thickness=5)
-            img.draw_box(lt=(315, 205), rb=(370,175), color="blue", thickness=-1)
+            img.draw_box(lt=(245, 170), rb=(290, 210), color="yellow", thickness=5)
+            img.draw_box(lt=(315, 175), rb=(370, 205), color="blue", thickness=-1)
             img.disp()
 
         .. note:: If ``image`` has multiple planes then ``color`` should have the same number
@@ -4209,7 +4209,7 @@ class Image(
 
             from machinevisiontoolbox import Image
             img = Image.Read("monalisa.png")
-            img.draw_labelbox("Face", lb=(243,111), rt=(394,329), color="yellow", fontheight=20)
+            img.draw_labelbox("Face", lt=(243, 111), rb=(394, 329), color="yellow", fontheight=20)
             img.disp()
 
 
@@ -4217,7 +4217,7 @@ class Image(
 
             from machinevisiontoolbox import Image
             img = Image.Read("monalisa.png")
-            img.draw_labelbox("Face", lb=(243,111), rt=(394,329), color="yellow", fontheight=20)
+            img.draw_labelbox("Face", lt=(243, 111), rb=(394, 329), color="yellow", fontheight=20)
             img.disp()
 
         .. note:: If ``image`` has multiple planes then ``color`` should have the same number
