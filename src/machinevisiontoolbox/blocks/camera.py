@@ -23,6 +23,10 @@ class Camera(FunctionBlock):
     :blockname:`CAMERA`
 
     Camera projection block.
+
+    :inputs: 2
+    :outputs: 1
+    :states: 0
     """
 
     nin = 2
@@ -72,6 +76,10 @@ class Visjac_p(FunctionBlock):
     :blockname:`VISJAC_P`
 
     Interaction-matrix block for image points.
+
+    :inputs: 1
+    :outputs: 1
+    :states: 0
     """
 
     nin = 1
@@ -142,6 +150,10 @@ class EstPose_p(FunctionBlock):
     :blockname:`ESTPOSE_P`
 
     Pose-estimation block for image points.
+
+    :inputs: 1
+    :outputs: 1
+    :states: 0
     """
 
     nin = 1
@@ -213,6 +225,10 @@ class ImagePlane(GraphicsBlock):
     :blockname:`IMAGEPLANE`
 
     Graphics block that displays points on the image plane.
+
+    :inputs: 1
+    :outputs: 0
+    :states: 0
     """
 
     nin = 1
