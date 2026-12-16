@@ -27,6 +27,26 @@ class Camera(FunctionBlock):
     :inputs: 2
     :outputs: 1
     :states: 0
+
+    .. list-table::
+        :header-rows: 1
+
+        *   - Port type
+            - Port number
+            - Types
+            - Description
+        *   - Input
+            - 0, ``P``
+            - ndarray(3,N)
+            - world points
+        *   - Input
+            - 1, ``ξ``
+            - SE3
+            - camera pose
+        *   - Output
+            - 0, ``p``
+            - ndarray(2,N)
+            - image plane points
     """
 
     nin = 2
@@ -80,6 +100,22 @@ class Visjac_p(FunctionBlock):
     :inputs: 1
     :outputs: 1
     :states: 0
+
+    .. list-table::
+        :header-rows: 1
+
+        *   - Port type
+            - Port number
+            - Types
+            - Description
+        *   - Input
+            - 0, ``p``
+            - ndarray(2,N)
+            - image plane points
+        *   - Output
+            - 0, ``J``
+            - ndarray(2N,6)
+            - image Jacobian
     """
 
     nin = 1
@@ -154,6 +190,22 @@ class EstPose_p(FunctionBlock):
     :inputs: 1
     :outputs: 1
     :states: 0
+
+    .. list-table::
+        :header-rows: 1
+
+        *   - Port type
+            - Port number
+            - Types
+            - Description
+        *   - Input
+            - 0, ``p``
+            - ndarray(2,N)
+            - image plane points
+        *   - Output
+            - 0, ``ξ``
+            - SE3
+            - estimated pose
     """
 
     nin = 1
@@ -229,6 +281,18 @@ class ImagePlane(GraphicsBlock):
     :inputs: 1
     :outputs: 0
     :states: 0
+
+    .. list-table::
+        :header-rows: 1
+
+        *   - Port type
+            - Port number
+            - Types
+            - Description
+        *   - Input
+            - 0
+            - ndarray(2,N)
+            - image plane points
     """
 
     nin = 1
