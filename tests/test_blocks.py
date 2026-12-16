@@ -5,6 +5,8 @@ bdsim is an optional dependency, so these tests are skipped when it is not insta
 Only blocks defined in this package are tested here, not bdsim's own blocks.
 """
 
+import inspect
+
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -340,3 +342,45 @@ class TestEstPoseFailure:
         assert "pose estimation failed" in str(raised.value.__cause__)
         shown = capsys.readouterr()
         assert "estpose_p.0" in shown.out + shown.err
+
+
+class TestBlockParameters:
+    """Every constructor argument is a parameter, which set_param can see."""
+
+    cam = CentralCamera()
+
+    def blocks(self):
+        P = mkcube(0.2, pose=SE3.Tz(1))
+        return [
+            Camera(self.cam),
+            Visjac_p(self.cam),
+            EstPose_p(self.cam, P),
+            ImagePlane(self.cam),
+        ]
+
+    def test_every_argument_is_registered(self):
+        for block in self.blocks():
+            arguments = set(inspect.signature(type(block)).parameters)
+            arguments -= {"blockargs"}
+            assert arguments <= set(block._parameters), type(block).__name__
+
+    def test_set_param(self):
+        camera, visjac, estpose, imageplane = self.blocks()
+        other = CentralCamera(f=0.015)
+        camera.set_param("camera", other)
+        assert camera.camera is other
+        visjac.set_param("depth", np.r_[1.0, 2.0])
+        nt.assert_array_equal(visjac.depth, [1.0, 2.0])
+        estpose.set_param("frame", "camera")
+        assert estpose.frame == "camera"
+        with pytest.raises(ValueError):
+            estpose.set_param("frame", "wrong")
+        imageplane.set_param("style", "r*")
+        assert (imageplane.args, imageplane.kwargs) == (["r*"], {})
+        with pytest.raises(ValueError):
+            imageplane.set_param("style", 3)
+
+    def test_fixed_parameters(self):
+        _, visjac, _, _ = self.blocks()
+        with pytest.raises(ValueError):
+            visjac.set_param("depthest", False)

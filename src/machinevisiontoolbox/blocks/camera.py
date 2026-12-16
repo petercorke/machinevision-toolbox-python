@@ -59,6 +59,9 @@ class Camera(FunctionBlock):
         super().__init__(**blockargs)
 
         self.camera = camera
+        self.args = args
+        self.add_param("camera", coerce=False)
+        self.add_param("args", when="never")
 
     def output(self, t: float, inports: list[Any], x: np.ndarray) -> list[Any]:
         return [self.camera.project_point(inports[0], pose=inports[1])]
@@ -128,6 +131,9 @@ class Visjac_p(FunctionBlock):
         self.camera = camera
         self.depthest = depthest
         self.depth = depth
+        self.add_param("camera", coerce=False)
+        self.add_param("depth", coerce=False)  # a scalar or one value per point
+        self.add_param("depthest", when="never")
 
     def output(self, t: float, inports: list[Any], x: np.ndarray) -> list[Any]:
         J = self.camera.visjac_p(inports[0], self.depth)
@@ -182,8 +188,7 @@ class EstPose_p(FunctionBlock):
         """
         if camera is None:
             raise ValueError("camera is not defined")
-        if frame not in ("world", "camera"):
-            raise ValueError(f"bad frame value {frame}, must be 'world' or 'camera'")
+        self._check_frame(frame)
 
         super().__init__(**blockargs)
 
@@ -191,6 +196,15 @@ class EstPose_p(FunctionBlock):
         self.P = P
         self.frame = frame
         self.method = method
+        self.add_param("camera", coerce=False)
+        self.add_param("P", coerce=False)
+        self.add_param("frame", validate=self._check_frame)
+        self.add_param("method")
+
+    @staticmethod
+    def _check_frame(frame: str) -> None:
+        if frame not in ("world", "camera"):
+            raise ValueError(f"bad frame value {frame}, must be 'world' or 'camera'")
 
     def output(self, t: float, inports: list[Any], x: np.ndarray) -> list[Any]:
         p = inports[0]
@@ -270,24 +284,8 @@ class ImagePlane(GraphicsBlock):
             raise ValueError("camera is not defined")
 
         self.camera = camera
-
-        if style is None:
-            style = {}
-        if isinstance(style, dict):
-            default_style = dict(
-                linestyle="none",
-                marker="o",
-                markersize=4,
-                markeredgecolor="black",
-                markerfacecolor="black",
-            )
-            self.kwargs: dict[str, Any] = {**default_style, **style}
-            self.args: list[str] = []
-        elif isinstance(style, str):
-            self.args = [style]
-            self.kwargs = {}
-        else:
-            raise ValueError("bad style, must be str or dict")
+        self.style = style
+        self.labels = labels
 
         if init is not None:
             assert callable(init), "graphics init function must be callable"
@@ -300,8 +298,40 @@ class ImagePlane(GraphicsBlock):
 
         self.grid = grid
 
+        self.add_param("camera", when="setup", coerce=False)
+        self.add_param("style", when="setup", coerce=False)
+        self.add_param("labels", when="never")
+        self.add_param("grid", when="setup", coerce=False)
+        self.add_param("retain", when="setup")
+        self.add_param("watch", when="setup")
+        self.add_param("init", when="setup", coerce=False)
+
         # TODO, wire width
         # inherit names from wires, block needs to be able to introspect
+
+    @property
+    def style(self) -> str | dict[str, Any] | None:
+        """The style of the plotted points, as given."""
+        return self._style
+
+    @style.setter
+    def style(self, style: str | dict[str, Any] | None) -> None:
+        if style is None or isinstance(style, dict):
+            default_style = dict(
+                linestyle="none",
+                marker="o",
+                markersize=4,
+                markeredgecolor="black",
+                markerfacecolor="black",
+            )
+            self.kwargs: dict[str, Any] = {**default_style, **(style or {})}
+            self.args: list[str] = []
+        elif isinstance(style, str):
+            self.args = [style]
+            self.kwargs = {}
+        else:
+            raise ValueError("bad style, must be str or dict")
+        self._style = style
 
     def start(self, simstate: SimulationState) -> None:
         # the base class creates the figure and axes, and registers the input
