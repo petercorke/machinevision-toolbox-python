@@ -2608,12 +2608,12 @@ class CentralCamera(CameraBase):
             srcPoints=p1.T, dstPoints=p2.T, method=points2H_dict[method], **kwargs
         )
 
-        mask = mask.ravel().astype(bool)
-        e = smb.homtrans(H, p1[:, mask]) - p2[:, mask]
+        inliers = mask.ravel().astype(bool)
+        e = smb.homtrans(H, p1[:, inliers]) - p2[:, inliers]
         resid = np.linalg.norm(e)
 
         if method in ("ransac", "lmeds"):
-            return H, resid, mask
+            return H, resid, inliers
         else:
             return H, resid
 
@@ -2891,16 +2891,16 @@ class CentralCamera(CameraBase):
                 "-- points are likely too degenerate (eg. coplanar, collinear)"
             )
 
-        mask = mask.ravel().astype(bool)
+        inliers = mask.ravel().astype(bool)
 
         # add various return values
         retval = [F]
         if residual:
-            e = smb.e2h(p2[:, mask]).T @ F @ smb.e2h(p1[:, mask])  # type: ignore[misc]
+            e = smb.e2h(p2[:, inliers]).T @ F @ smb.e2h(p1[:, inliers])  # type: ignore[misc]
             resid = np.linalg.norm(np.diagonal(e))
-            retval.append(resid)  # type: ignore[arg-type]
+            retval.append(resid)
         if method in ("ransac", "lmeds"):
-            retval.append(mask)
+            retval.append(inliers)
 
         return retval
         # elines = smb.e2h(p2).T @ F # homog lines, one per row

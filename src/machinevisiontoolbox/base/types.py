@@ -4,6 +4,8 @@ NumPy array conversion utilities for integer and floating-point image data.
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 
 from machinevisiontoolbox.mvtb_types import Dtype
@@ -76,7 +78,7 @@ def int_image(
     .. seealso:: :func:`float_image`
     """
 
-    intclass = np.dtype(intclass)
+    intclass = cast("np.dtype[np.integer]", np.dtype(intclass))
 
     if np.issubdtype(image.dtype, bool):
         return image.astype(intclass) * np.iinfo(intclass).max
@@ -142,7 +144,7 @@ def float_image(
     .. seealso:: :func:`int_image`
     """
 
-    floatclass = np.dtype(floatclass)
+    floatclass = cast("np.dtype[np.floating]", np.dtype(floatclass))
 
     if not np.issubdtype(floatclass, np.floating):
         raise ValueError("bad float type")
