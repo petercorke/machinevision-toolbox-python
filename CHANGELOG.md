@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/petercorke/machinevision-toolbox-python/compare/v2.5.0...v2.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **blocks:** register the parameters of the camera blocks ([#334](https://github.com/petercorke/machinevision-toolbox-python/issues/334)) ([8348efe](https://github.com/petercorke/machinevision-toolbox-python/commit/8348efe84dc2a6fd6f3156f9f968da2f4676c123))
+
 ## [2.5.0](https://github.com/petercorke/machinevision-toolbox-python/compare/v2.4.1...v2.5.0) (2026-11-27)
 
 **New features**
