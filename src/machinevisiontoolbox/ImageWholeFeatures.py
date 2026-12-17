@@ -1225,13 +1225,10 @@ class Histogram:
 
         .. seealso:: :meth:`h` :meth:`pdf` :meth:`cf`
         """
-        y = np.cumsum(self._h, axis=0)
+        counts = np.cumsum(self._h, axis=0)
 
-        if self.nplanes == 1:
-            y = y / y[-1]
-        else:
-            y = y / y[-1, :]
-        return y
+        # the last row is the number of pixels in each plane
+        return counts / counts[-1]
 
     @property
     def ncdf(self) -> np.ndarray:
