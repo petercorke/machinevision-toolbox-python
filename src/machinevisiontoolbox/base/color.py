@@ -681,7 +681,7 @@ def ccxyz(λ: np.ndarray | float, e: np.ndarray | float | None = None) -> np.nda
     else:
         e = smb.getvector(e)
         xyz = xyz / (e * np.ones((1, 3)))
-        xyz = np.sum(xyz)  # type: ignore[assignment]
+        xyz = np.sum(xyz)
         cc = xyz / (np.sum(xyz) * np.ones((1, 3)))
 
     return cc

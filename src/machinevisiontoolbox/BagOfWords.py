@@ -438,6 +438,7 @@ class BagOfWords:
                 #  queryIdx: new feature index
                 #  trainingIdx: cluster centre index
                 bfm = cv2.BFMatcher(normType=cv2.NORM_L2, crossCheck=False)
+                assert features._descriptor is not None  # SIFT has descriptors
                 matches = bfm.match(features._descriptor, self._centroids)
                 words = np.array([m.trainIdx for m in matches])
 
