@@ -81,7 +81,7 @@ class TestBlobs(unittest.TestCase):
     def test_draw_box(self):
         # test outline box draws properly
         img = np.zeros((1000, 1000), dtype="uint8")
-        draw_box(img, lrbt=[100, 400, 200, 500], color=100, thickness=1)
+        draw_box(img, lrbt=[100, 400, 500, 200], color=100, thickness=1)
         v, u = np.argwhere(img == 100).T
         self.assertEqual(len(u), 1200)
         self.assertEqual(u.min(), 100)
@@ -94,7 +94,7 @@ class TestBlobs(unittest.TestCase):
 
         # test filled box draws properly
         img = np.zeros((1000, 1000), dtype="uint8")
-        draw_box(img, lrbt=[100, 400, 200, 500], color=100, thickness=-1)
+        draw_box(img, lrbt=[100, 400, 500, 200], color=100, thickness=-1)
         v, u = np.argwhere(img == 100).T
         self.assertEqual(len(u), 301**2)
         self.assertEqual(u.min(), 100)
@@ -105,7 +105,7 @@ class TestBlobs(unittest.TestCase):
 
         # test filled color box draws properly
         img = np.zeros((1000, 1000, 3), dtype="uint8")
-        draw_box(img, lrbt=[100, 400, 200, 500], color="red", thickness=-1)
+        draw_box(img, lrbt=[100, 400, 500, 200], color="red", thickness=-1)
         v, u = np.argwhere(img[:, :, 0] > 0).T
         self.assertEqual(u.min(), 100)
         self.assertEqual(u.max(), 400)
@@ -117,7 +117,7 @@ class TestBlobs(unittest.TestCase):
 
         # test filled float color box draws properly
         img = np.zeros((1000, 1000, 3), dtype="float32")
-        draw_box(img, lrbt=[100, 400, 200, 500], color="red", thickness=-1)
+        draw_box(img, lrbt=[100, 400, 500, 200], color="red", thickness=-1)
         v, u = np.argwhere(img[:, :, 0] > 0).T
         self.assertEqual(u.min(), 100)
         self.assertEqual(u.max(), 400)
@@ -128,10 +128,10 @@ class TestBlobs(unittest.TestCase):
         nt.assert_array_equal(img[200:501, 100:401, 2], 0.0)
 
         img = np.zeros((1000, 1000), dtype="uint8")
-        draw_box(img, lrbt=[100, 400, 200, 500], color=100, thickness=-1)
-        draw_box(img, lrbt=[500, 800, 200, 500], color=150, thickness=-1)
-        draw_box(img, lrbt=[100, 400, 600, 900], color=200, thickness=-1)
-        draw_box(img, lrbt=[500, 800, 600, 900], color=250, thickness=-1)
+        draw_box(img, lrbt=[100, 400, 500, 200], color=100, thickness=-1)
+        draw_box(img, lrbt=[500, 800, 500, 200], color=150, thickness=-1)
+        draw_box(img, lrbt=[100, 400, 900, 600], color=200, thickness=-1)
+        draw_box(img, lrbt=[500, 800, 900, 600], color=250, thickness=-1)
 
         self.assertEqual(img[200, 100], 100)
         self.assertEqual(img[200, 500], 150)
@@ -139,10 +139,10 @@ class TestBlobs(unittest.TestCase):
         self.assertEqual(img[600, 500], 250)
 
         img = np.zeros((1000, 1000, 3), dtype="uint8")
-        draw_box(img, lrbt=[100, 400, 100, 400], color="red", thickness=-1)
-        draw_box(img, lrbt=[500, 800, 100, 400], color="green", thickness=-1)
-        draw_box(img, lrbt=[100, 400, 500, 800], color="blue", thickness=-1)
-        draw_box(img, lrbt=[500, 800, 500, 800], color="white", thickness=-1)
+        draw_box(img, lrbt=[100, 400, 400, 100], color="red", thickness=-1)
+        draw_box(img, lrbt=[500, 800, 400, 100], color="green", thickness=-1)
+        draw_box(img, lrbt=[100, 400, 800, 500], color="blue", thickness=-1)
+        draw_box(img, lrbt=[500, 800, 800, 500], color="white", thickness=-1)
 
         nt.assert_array_equal(img[200, 100], [255, 0, 0])
         nt.assert_array_equal(img[200, 500], [0, 128, 0])
@@ -150,15 +150,64 @@ class TestBlobs(unittest.TestCase):
         nt.assert_array_equal(img[600, 500], [255, 255, 255])
 
         img = np.zeros((1000, 1000, 3), dtype="float32")
-        draw_box(img, lrbt=[100, 400, 100, 400], color="red", thickness=-1)
-        draw_box(img, lrbt=[500, 800, 100, 400], color="green", thickness=-1)
-        draw_box(img, lrbt=[100, 400, 500, 800], color="blue", thickness=-1)
-        draw_box(img, lrbt=[500, 800, 500, 800], color="white", thickness=-1)
+        draw_box(img, lrbt=[100, 400, 400, 100], color="red", thickness=-1)
+        draw_box(img, lrbt=[500, 800, 400, 100], color="green", thickness=-1)
+        draw_box(img, lrbt=[100, 400, 800, 500], color="blue", thickness=-1)
+        draw_box(img, lrbt=[500, 800, 800, 500], color="white", thickness=-1)
 
         nt.assert_array_equal(img[200, 100], [1.0, 0, 0])
         nt.assert_array_almost_equal(img[200, 500], [0, 0.5, 0], decimal=2)
         nt.assert_array_equal(img[600, 100], [0, 0, 1.0])
         nt.assert_array_equal(img[600, 500], [1.0, 1.0, 1.0])
+
+    def test_draw_box_image_y_convention(self):
+        # Image coordinates: u increases right, v increases downwards, so
+        # top <= bottom. Every equivalent specification of the box covering
+        # u in [100, 250] and v in [100, 300] must draw the exact same region.
+        specs = [
+            {"lt": (100, 100), "wh": (150, 200)},
+            {"lb": (100, 300), "wh": (150, 200)},
+            {"rt": (250, 100), "wh": (150, 200)},
+            {"rb": (250, 300), "wh": (150, 200)},
+            {"lt": (100, 100), "rb": (250, 300)},
+            {"lb": (100, 300), "rt": (250, 100)},
+            {"ltrb": [100, 100, 250, 300]},
+            {"lbrt": [100, 300, 250, 100]},
+            {"lrbt": [100, 250, 300, 100]},
+            {"lbwh": [100, 300, 150, 200]},
+            {"centre": (175, 200), "wh": (150, 200)},
+            {"center": (175, 200), "wh": (150, 200)},
+            {"l": 100, "r": 250, "t": 100, "b": 300},
+        ]
+
+        for kwargs in specs:
+            with self.subTest(**kwargs):
+                img = np.zeros((500, 500), dtype="uint8")
+                lt, rb = draw_box(img, color=100, thickness=-1, **kwargs)
+                self.assertEqual(lt, (100, 100))
+                self.assertEqual(rb, (250, 300))
+                v, u = np.argwhere(img == 100).T
+                self.assertEqual(u.min(), 100)
+                self.assertEqual(u.max(), 250)
+                self.assertEqual(v.min(), 100)
+                self.assertEqual(v.max(), 300)
+                nt.assert_array_equal(img[100:301, 100:251], 100)
+
+        # Inverted vertical bounds (top > bottom) must raise ValueError.
+        img = np.zeros((500, 500), dtype="uint8")
+        for bad_kwargs in [
+            {"lt": (100, 300), "rb": (250, 100)},
+            {"lb": (100, 100), "rt": (250, 300)},
+            {"ltrb": [100, 300, 250, 100]},
+            {"lbrt": [100, 100, 250, 300]},
+            {"lrbt": [100, 250, 100, 300]},
+        ]:
+            with self.subTest(bad=bad_kwargs):
+                with self.assertRaisesRegex(ValueError, "top must be less than bottom"):
+                    draw_box(img, color=100, **bad_kwargs)
+
+        with self.assertRaisesRegex(ValueError, "left must be less than right"):
+            draw_box(img, ltrb=[250, 100, 100, 300], color=100)
 
     def test_draw_circle(self):
         # test outline circle
@@ -221,7 +270,7 @@ class TestBlobs(unittest.TestCase):
         draw_labelbox(
             img,
             "Topleft",
-            lrbt=[100, 400, 100, 400],
+            lrbt=[100, 400, 400, 100],
             textcolor=0,
             labelcolor=100,
             color=200,
@@ -229,10 +278,15 @@ class TestBlobs(unittest.TestCase):
             fontsize=1,
             position="topleft",
         )
+        # Label background for topleft sits immediately above top edge (v < 100).
+        label_v, _ = np.argwhere(img == 100).T
+        self.assertLess(label_v.min(), 100)
+        self.assertEqual(label_v.max(), 100)
+
         draw_labelbox(
             img,
             "Topright",
-            lrbt=[500, 800, 100, 400],
+            lrbt=[500, 800, 400, 100],
             textcolor=0,
             labelcolor=100,
             color=200,
@@ -243,7 +297,7 @@ class TestBlobs(unittest.TestCase):
         draw_labelbox(
             img,
             "Bottomleft",
-            lrbt=[100, 400, 500, 800],
+            lrbt=[100, 400, 800, 500],
             textcolor=0,
             labelcolor=100,
             color=200,
@@ -251,10 +305,14 @@ class TestBlobs(unittest.TestCase):
             fontsize=1,
             position="bottomleft",
         )
+        # Label background for bottomleft sits immediately below bottom edge (v > 800).
+        bottom_label_v, _ = np.argwhere(img[801:, 100:400] == 100).T
+        self.assertGreater(len(bottom_label_v), 0)
+
         draw_labelbox(
             img,
             "Bottomright",
-            lrbt=[500, 800, 500, 800],
+            lrbt=[500, 800, 800, 500],
             textcolor=0,
             labelcolor=100,
             color=200,
